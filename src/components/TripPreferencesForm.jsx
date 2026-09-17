@@ -59,6 +59,7 @@ export default function TripPreferencesForm() {
             value={formData.startingCity}
             onChange={handleChange}
             placeholder="e.g. Austin, TX"
+            required
           />
         </label>
 
