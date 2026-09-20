@@ -1,16 +1,21 @@
-import axios from "axios"
-const baseURL =
-    process.env.REACT_APP_API_URL || "http://localhost:5000";
+import axios from "axios";
 
-if (!localStorage.getItem("sessionId")) {
-    localStorage.setItem("sessionId", crypto.randomUUID());
-}
+const getSessionId = () => {
+  let sessionId = localStorage.getItem("sessionId");
+  if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    localStorage.setItem("sessionId", sessionId);
+  }
+  return sessionId;
+};
 
-const api = axios.create({ 
-    baseURL,
-    headers: {
-        "X-Session-ID": localStorage.getItem("sessionId")
-    }
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000",
+});
+
+api.interceptors.request.use((config) => {
+  config.headers["X-Session-ID"] = getSessionId();
+  return config;
 });
 
 export default api;

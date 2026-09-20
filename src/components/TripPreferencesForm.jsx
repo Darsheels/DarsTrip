@@ -1,4 +1,5 @@
 import { useState } from "react";
+import api from "../api";
 
 const roadTripOptions = [
   "Scenic stops",
@@ -16,6 +17,8 @@ export default function TripPreferencesForm() {
     tripLength: "3 - 5 days",
     travelers: 2,
   });
+  const [status, setStatus] = useState("idle"); // idle | loading | error
+  const [errorMessage, setErrorMessage] = useState("");
 
   const toggleChip = (chip) => {
     setSelectedChips((current) =>
@@ -34,12 +37,32 @@ export default function TripPreferencesForm() {
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    console.log({
-      ...formData,
-      interests: selectedChips,
-    });
+    setStatus("loading");
+    setErrorMessage("");
+
+    try {
+      const response = await api.get("/API/getCoordinates", {
+        params: { city: formData.startingCity },
+      });
+
+      const { latitude, longitude, displayName } = response.data;
+
+      console.log({
+        ...formData,
+        interests: selectedChips,
+        coordinates: { latitude, longitude, displayName },
+      });
+
+      setStatus("idle");
+    } catch (error) {
+      console.error("Error fetching coordinates:", error);
+      setStatus("error");
+      setErrorMessage(
+        error.response?.data?.error || "Couldn't find that city. Try again.",
+      );
+    }
   };
 
   return (
@@ -123,8 +146,12 @@ export default function TripPreferencesForm() {
         })}
       </div>
 
-      <button type="submit" className="primary-btn">
-        Build My Route
+      {status === "error" && (
+        <p style={{ color: "#c0392b", marginBottom: "12px" }}>{errorMessage}</p>
+      )}
+
+      <button type="submit" className="primary-btn" disabled={status === "loading"}>
+        {status === "loading" ? "Finding your city..." : "Build My Route"}
       </button>
     </form>
   );
