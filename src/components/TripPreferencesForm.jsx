@@ -97,7 +97,7 @@ export default function TripPreferencesForm() {
             <option>Mountain loop</option>
             <option>National parks</option>
             <option>Weekend escape</option>
-            <option>Cross-country</option>
+            
           </select>
         </label>
 
