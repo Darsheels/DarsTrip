@@ -17,7 +17,7 @@ export default function TripPreferencesForm() {
     tripLength: "3 - 5 days",
     travelers: 2,
   });
-  const [status, setStatus] = useState("idle"); // idle | loading | error
+  const [status, setStatus] = useState("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
   const toggleChip = (chip) => {
@@ -43,7 +43,7 @@ export default function TripPreferencesForm() {
     setErrorMessage("");
 
     try {
-      const response = await api.get("/API/getCoordinates", {
+      const response = await api.get("/API/geocode/getCoordinates", {
         params: { city: formData.startingCity },
       });
 

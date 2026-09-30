@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import geocodeRoutes from "./routes/GeoCodeRoute.js";
+import placesRoutes from "./routes/PlacesCodeRoute.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -14,7 +15,8 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
-app.use("/api", geocodeRoutes);
+app.use("/API/geocode", geocodeRoutes);
+app.use("/API/places", placesRoutes);
 
 app.get("/", (req, res) => {
   res.send("Backend is running");

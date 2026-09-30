@@ -1,7 +1,13 @@
 const MAPBOX_TOKEN = process.env.MAPBOX_ACCESS_TOKEN;
 const MAPBOX_SEARCH_URL = "https://api.mapbox.com/search/searchbox/v1/category";
 
-export async function findNearbyPlaces({ latitude, longitude, category, radiusMeters, limit = 5 }) {
+export async function findNearbyPlaces({
+  latitude,
+  longitude,
+  category,
+  radiusMeters,
+  limit = 5,
+}) {
   const params = new URLSearchParams({
     access_token: MAPBOX_TOKEN,
     proximity: `${longitude},${latitude}`,
@@ -12,7 +18,9 @@ export async function findNearbyPlaces({ latitude, longitude, category, radiusMe
 
   if (!response.ok) {
     const body = await response.text();
-    throw new Error(`Mapbox Search request failed: ${response.status} - ${body}`);
+    throw new Error(
+      `Mapbox Search request failed: ${response.status} - ${body}`,
+    );
   }
 
   const data = await response.json();
@@ -23,7 +31,6 @@ export async function findNearbyPlaces({ latitude, longitude, category, radiusMe
 
   return data.features
     .filter((feature) => {
-      // Optional: filter by radius if Mapbox returns results beyond it
       if (!radiusMeters) return true;
       const distance = feature.properties?.distance;
       return distance == null || distance <= radiusMeters;
