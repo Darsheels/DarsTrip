@@ -49,18 +49,29 @@ export default function TripPreferencesForm() {
 
       const { latitude, longitude, displayName } = response.data;
 
+      const placesResponse = await api.get("/API/places/getNearbyPlaces", {
+        params: {
+          latitude,
+          longitude,
+          routeType: formData.routeType,
+          tripLength: formData.tripLength,
+        },
+      });
+
       console.log({
         ...formData,
         interests: selectedChips,
-        coordinates: { latitude, longitude, displayName },
+        startCoordinates: { latitude, longitude },
+        nearbyPlaces: placesResponse.data.places,
       });
 
       setStatus("idle");
     } catch (error) {
-      console.error("Error fetching coordinates:", error);
+      console.error("Error building trip:", error);
       setStatus("error");
       setErrorMessage(
-        error.response?.data?.error || "Couldn't find that city. Try again.",
+        error.response?.data?.error ||
+          "Something went wrong building your route.",
       );
     }
   };
@@ -97,7 +108,6 @@ export default function TripPreferencesForm() {
             <option>Mountain loop</option>
             <option>National parks</option>
             <option>Weekend escape</option>
-            
           </select>
         </label>
 
@@ -150,7 +160,11 @@ export default function TripPreferencesForm() {
         <p style={{ color: "#c0392b", marginBottom: "12px" }}>{errorMessage}</p>
       )}
 
-      <button type="submit" className="primary-btn" disabled={status === "loading"}>
+      <button
+        type="submit"
+        className="primary-btn"
+        disabled={status === "loading"}
+      >
         {status === "loading" ? "Finding your city..." : "Build My Route"}
       </button>
     </form>

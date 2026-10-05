@@ -1,4 +1,3 @@
-const MAPBOX_TOKEN = process.env.MAPBOX_ACCESS_TOKEN;
 const MAPBOX_SEARCH_URL = "https://api.mapbox.com/search/searchbox/v1/category";
 
 export async function findNearbyPlaces({
@@ -8,8 +7,14 @@ export async function findNearbyPlaces({
   radiusMeters,
   limit = 5,
 }) {
+  const mapboxToken = process.env.MAPBOX_ACCESS_TOKEN?.trim();
+
+  if (!mapboxToken) {
+    throw new Error("Missing MAPBOX_ACCESS_TOKEN in environment");
+  }
+
   const params = new URLSearchParams({
-    access_token: MAPBOX_TOKEN,
+    access_token: mapboxToken,
     proximity: `${longitude},${latitude}`,
     limit: String(limit),
   });
