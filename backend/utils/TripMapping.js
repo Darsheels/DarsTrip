@@ -19,3 +19,17 @@ export function resolveSearchParams({ routeType, tripLength }) {
     radiusMeters: tripLengthToRadiusMeters[tripLength] ?? (300 * 1609),
   };
 }
+
+export const interestToCategory = {
+  "Scenic stops": "scenic_lookout",
+  Food: "restaurant",
+  Campgrounds: "campground",
+  Hiking: "trail",
+  Music: "music_venue",
+};
+
+export function resolveInterestCategories(interests = []) {
+  return interests
+    .map((interest) => ({ interest, category: interestToCategory[interest] }))
+    .filter((item) => item.category);
+}

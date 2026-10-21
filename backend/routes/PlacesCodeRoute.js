@@ -3,6 +3,6 @@ import { getNearbyPlaces } from "../controllers/PlacesCodeController.js";
 
 const router = Router();
 
-router.get("/getNearbyPlaces", getNearbyPlaces);
+router.get("/", getNearbyPlaces);
 
 export default router;

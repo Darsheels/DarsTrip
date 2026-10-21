@@ -1,8 +1,8 @@
-import { findNearbyPlaces } from "../services/PlacesCodeService.js";
-import { resolveSearchParams } from "../utils/TripMapping.js";
+import { findTripPlaces } from "../services/PlacesCodeService.js";
+import { resolveSearchParams, resolveInterestCategories } from "../utils/TripMapping.js";
 
 export async function getNearbyPlaces(req, res) {
-  const { latitude, longitude, routeType, tripLength } = req.query;
+  const { latitude, longitude, routeType, tripLength, interests } = req.query;
 
   if (!latitude || !longitude || !routeType) {
     return res.status(400).json({
@@ -10,20 +10,19 @@ export async function getNearbyPlaces(req, res) {
     });
   }
 
-  const { category, radiusMeters } = resolveSearchParams({
-    routeType,
-    tripLength,
-  });
+  const { category } = resolveSearchParams({ routeType, tripLength });
+  const interestList = interests ? interests.split(",").map((s) => s.trim()) : [];
+  const interestCategories = resolveInterestCategories(interestList);
 
   try {
-    const places = await findNearbyPlaces({
+    const places = await findTripPlaces({
       latitude: parseFloat(latitude),
       longitude: parseFloat(longitude),
-      category,
-      radiusMeters,
+      primaryCategory: category,
+      interestCategories,
     });
 
-    return res.status(200).json({ category, places });
+    return res.status(200).json({ category, interests: interestList, places });
   } catch (err) {
     console.error("Places error:", err.message);
     return res.status(502).json({ error: "Places service unavailable" });

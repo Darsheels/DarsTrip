@@ -3,6 +3,6 @@ import { getCoordinates } from "../controllers/GeoCodeController.js";
 
 const router = express.Router();
 
-router.get("/getCoordinates", getCoordinates);
+router.get("/", getCoordinates);
 
 export default router;

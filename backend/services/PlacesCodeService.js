@@ -4,17 +4,13 @@ export async function findNearbyPlaces({
   latitude,
   longitude,
   category,
-  radiusMeters,
   limit = 5,
 }) {
-  const mapboxToken = process.env.MAPBOX_ACCESS_TOKEN?.trim();
-
-  if (!mapboxToken) {
-    throw new Error("Missing MAPBOX_ACCESS_TOKEN in environment");
-  }
+  const token = process.env.MAPBOX_ACCESS_TOKEN;
+  if (!token) throw new Error("MAPBOX_ACCESS_TOKEN is not set");
 
   const params = new URLSearchParams({
-    access_token: mapboxToken,
+    access_token: token,
     proximity: `${longitude},${latitude}`,
     limit: String(limit),
   });
@@ -24,26 +20,75 @@ export async function findNearbyPlaces({
   if (!response.ok) {
     const body = await response.text();
     throw new Error(
-      `Mapbox Search request failed: ${response.status} - ${body}`,
+      `Mapbox Search (${category}) failed: ${response.status} - ${body}`,
     );
   }
 
   const data = await response.json();
 
-  if (!data.features || data.features.length === 0) {
-    return [];
+  return (data.features ?? []).map((feature) => ({
+    name: feature.properties.name,
+    latitude: feature.geometry.coordinates[1],
+    longitude: feature.geometry.coordinates[0],
+    address: feature.properties.full_address,
+    category,
+  }));
+}
+
+export async function findTripPlaces({
+  latitude,
+  longitude,
+  primaryCategory,
+  interestCategories,
+  maxStops = 8,
+}) {
+  const searches = [
+    { label: "route", category: primaryCategory, limit: 4 },
+    ...interestCategories.map(({ interest, category }) => ({
+      label: interest,
+      category,
+      limit: 2,
+    })),
+  ];
+
+  const results = await Promise.allSettled(
+    searches.map((s) =>
+      findNearbyPlaces({
+        latitude,
+        longitude,
+        category: s.category,
+        limit: s.limit,
+      }).then((places) => places.map((p) => ({ ...p, reason: s.label }))),
+    ),
+  );
+
+  // Log failed categories but don't fail the whole request
+  results.forEach((r, i) => {
+    if (r.status === "rejected") {
+      console.error(
+        `Places search "${searches[i].label}" failed:`,
+        r.reason.message,
+      );
+    }
+  });
+
+  // If everything failed, surface it as an error
+  if (results.every((r) => r.status === "rejected")) {
+    throw new Error("All place searches failed");
   }
 
-  return data.features
-    .filter((feature) => {
-      if (!radiusMeters) return true;
-      const distance = feature.properties?.distance;
-      return distance == null || distance <= radiusMeters;
-    })
-    .map((feature) => ({
-      name: feature.properties.name,
-      latitude: feature.geometry.coordinates[1],
-      longitude: feature.geometry.coordinates[0],
-      address: feature.properties.full_address,
-    }));
+  const seen = new Set();
+  const merged = [];
+
+  for (const r of results) {
+    if (r.status !== "fulfilled") continue;
+    for (const place of r.value) {
+      const key = `${place.name}|${place.latitude.toFixed(4)}|${place.longitude.toFixed(4)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(place);
+    }
+  }
+
+  return merged.slice(0, maxStops);
 }

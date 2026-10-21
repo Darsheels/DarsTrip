@@ -43,18 +43,19 @@ export default function TripPreferencesForm() {
     setErrorMessage("");
 
     try {
-      const response = await api.get("/API/geocode/getCoordinates", {
+      const response = await api.get("/API/geocode", {
         params: { city: formData.startingCity },
       });
 
-      const { latitude, longitude, displayName } = response.data;
+      const { latitude, longitude } = response.data;
 
-      const placesResponse = await api.get("/API/places/getNearbyPlaces", {
+      const placesResponse = await api.get("/API/places", {
         params: {
           latitude,
           longitude,
           routeType: formData.routeType,
           tripLength: formData.tripLength,
+          interests: selectedChips.join(","),
         },
       });
 
@@ -64,6 +65,14 @@ export default function TripPreferencesForm() {
         startCoordinates: { latitude, longitude },
         nearbyPlaces: placesResponse.data.places,
       });
+
+      const directionsResponse = await api.post("/API/directions", {
+        start: { latitude, longitude },
+        waypoints: placesResponse.data.places,
+        roundTrip: true,
+      });
+
+      console.log("Route:", directionsResponse.data);
 
       setStatus("idle");
     } catch (error) {
