@@ -11,6 +11,10 @@ html, body, #root {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+#root {
+  width: 100%;
+}
+
 body {
   display: flex;
   align-items: center;
@@ -19,17 +23,24 @@ body {
   user-select: none;
 }
 
+.app-content {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 760px);
+  margin-inline: auto;
+}
+
 .label {
-  width: 20%;
-  padding: 10px 10px;
-  border: none;
-  border-radius: 12px;
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  padding: 6px 12px;
+  margin-bottom: 16px;
+  border-radius: 999px;
   background: #695d5d;
   color: #fff;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
-  margin-bottom: 10px;
-  align-items: center;
 }
 
 .trip-preferences-form {
@@ -38,6 +49,110 @@ body {
   background-color: #f9f9f9;
   border-radius: 20px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.15);
+}
+
+.results-panel {
+  padding: 28px 32px;
+  border-radius: 20px;
+  background-color: #f9f9f9;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.15);
+}
+
+.results-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.results-kicker {
+  margin-bottom: 6px;
+  color: #695d5d;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.results-header h2 {
+  color: #1f1f1f;
+  font-size: 24px;
+}
+
+.route-summary {
+  display: flex;
+  gap: 24px;
+}
+
+.route-summary div {
+  display: grid;
+  gap: 4px;
+}
+
+.route-summary span,
+.result-details {
+  color: #695d5d;
+  font-size: 13px;
+}
+
+.route-summary strong {
+  color: #1f1f1f;
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.results-list {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  counter-reset: stop;
+}
+
+.result-item {
+  position: relative;
+  padding: 16px 18px 16px 54px;
+  border: 1px solid #e5e1e1;
+  border-radius: 12px;
+  counter-increment: stop;
+}
+
+.result-item::before {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: #695d5d;
+  color: #fff;
+  content: counter(stop);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.result-stop h3 {
+  margin-bottom: 4px;
+  color: #1f1f1f;
+  font-size: 16px;
+}
+
+.result-address {
+  color: #555;
+  font-size: 14px;
+}
+
+.result-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 10px;
+}
+
+.result-match {
+  font-weight: 700;
 }
 
 .trip-preferences-header {
@@ -146,6 +261,14 @@ body {
 @media (max-width: 640px) {
   .trip-preferences-form {
     padding: 22px 18px;
+  }
+
+  .results-panel {
+    padding: 22px 18px;
+  }
+
+  .results-header {
+    flex-direction: column;
   }
 
   .form-grid {

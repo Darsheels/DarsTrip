@@ -9,13 +9,13 @@ const roadTripOptions = [
   "Music",
 ];
 
-export default function TripPreferencesForm() {
+export default function TripPreferencesForm({ onResults }) {
   const [selectedChips, setSelectedChips] = useState(["Scenic stops"]);
   const [formData, setFormData] = useState({
     startingCity: "",
     routeType: "Coastal drive",
     tripLength: "3 - 5 days",
-    travelers: 2,
+    travelers: 2, // collected but not yet used by the backend
   });
   const [status, setStatus] = useState("idle");
   const [errorMessage, setErrorMessage] = useState("");
@@ -72,8 +72,7 @@ export default function TripPreferencesForm() {
         roundTrip: true,
       });
 
-      console.log("Route:", directionsResponse.data);
-
+      onResults(directionsResponse.data);
       setStatus("idle");
     } catch (error) {
       console.error("Error building trip:", error);
