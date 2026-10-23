@@ -1,3 +1,4 @@
+import { haversineKm } from "../utils/geo.js";
 const MAPBOX_SEARCH_URL = "https://api.mapbox.com/search/searchbox/v1/category";
 
 export async function findNearbyPlaces({
@@ -40,8 +41,12 @@ export async function findTripPlaces({
   longitude,
   primaryCategory,
   interestCategories,
+  radiusMeters,
   maxStops = 8,
 }) {
+  const start = { latitude, longitude };
+  const radiusKm = radiusMeters ? radiusMeters / 1000 : Infinity;
+
   const searches = [
     { label: "route", category: primaryCategory, limit: 4 },
     ...interestCategories.map(({ interest, category }) => ({
@@ -53,16 +58,17 @@ export async function findTripPlaces({
 
   const results = await Promise.allSettled(
     searches.map((s) =>
-      findNearbyPlaces({
-        latitude,
-        longitude,
-        category: s.category,
-        limit: s.limit,
-      }).then((places) => places.map((p) => ({ ...p, reason: s.label }))),
+      findNearbyPlaces({ latitude, longitude, category: s.category, limit: 10 }).then(
+        (places) =>
+          places
+            .map((p) => ({ ...p, distanceKm: Math.round(haversineKm(start, p)) }))
+            .filter((p) => p.distanceKm <= radiusKm)
+            .slice(0, s.limit)
+            .map((p) => ({ ...p, reason: s.label })),
+      ),
     ),
   );
 
-  // Log failed categories but don't fail the whole request
   results.forEach((r, i) => {
     if (r.status === "rejected") {
       console.error(
@@ -72,7 +78,6 @@ export async function findTripPlaces({
     }
   });
 
-  // If everything failed, surface it as an error
   if (results.every((r) => r.status === "rejected")) {
     throw new Error("All place searches failed");
   }

@@ -1,23 +1,8 @@
+import { haversineKm } from "../utils/geo.js";
+
 const MAPBOX_TOKEN = process.env.MAPBOX_ACCESS_TOKEN;
 const DIRECTIONS_URL = "https://api.mapbox.com/directions/v5/mapbox/driving";
 
-
-
-const toRad = (deg) => (deg * Math.PI) / 180;
-
-function haversineKm(a, b) {
-  const R = 6371;
-  const dLat = toRad(b.latitude - a.latitude);
-  const dLon = toRad(b.longitude - a.longitude);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.latitude)) *
-      Math.cos(toRad(b.latitude)) *
-      Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-
-// Greedy ordering: always drive to the closest remaining stop next
 function orderStops(start, stops) {
   const remaining = [...stops];
   const ordered = [];
@@ -49,7 +34,6 @@ export async function buildRoute({ start, waypoints, roundTrip = true }) {
   const points = [start, ...orderedStops];
   if (roundTrip) points.push(start);
 
-  // Mapbox Directions accepts at most 25 coordinates
   if (points.length > 25) {
     throw new Error("Too many waypoints (max 25 including start/end)");
   }
@@ -82,7 +66,7 @@ export async function buildRoute({ start, waypoints, roundTrip = true }) {
   const route = data.routes[0];
 
   return {
-    geometry: route.geometry, // GeoJSON LineString, ready for a map
+    geometry: route.geometry,
     distanceMiles: Math.round((route.distance / 1609.34) * 10) / 10,
     durationHours: Math.round((route.duration / 3600) * 10) / 10,
     stops: orderedStops,

@@ -1,5 +1,5 @@
 import { findTripPlaces } from "../services/PlacesCodeService.js";
-import { resolveSearchParams, resolveInterestCategories } from "../utils/TripMapping.js";
+import { resolveSearchParams , resolveInterestCategories } from "../utils/TripMapping.js";
 
 export async function getNearbyPlaces(req, res) {
   const { latitude, longitude, routeType, tripLength, interests } = req.query;
@@ -10,8 +10,13 @@ export async function getNearbyPlaces(req, res) {
     });
   }
 
-  const { category } = resolveSearchParams({ routeType, tripLength });
-  const interestList = interests ? interests.split(",").map((s) => s.trim()) : [];
+  const { category, radiusMeters } = resolveSearchParams({
+    routeType,
+    tripLength,
+  });
+  const interestList = interests
+    ? interests.split(",").map((s) => s.trim())
+    : [];
   const interestCategories = resolveInterestCategories(interestList);
 
   try {
@@ -20,7 +25,15 @@ export async function getNearbyPlaces(req, res) {
       longitude: parseFloat(longitude),
       primaryCategory: category,
       interestCategories,
+      radiusMeters,
     });
+
+    if (places.length === 0) {
+      return res.status(404).json({
+        error:
+          "No matching stops found within range. Try a longer trip length or a different route type.",
+      });
+    }
 
     return res.status(200).json({ category, interests: interestList, places });
   } catch (err) {
