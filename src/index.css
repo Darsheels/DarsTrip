@@ -2,13 +2,17 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  scrollbar-width: none;
 }
 
 html, body, #root {
-  min-height: 80vh;
   background-color: #6d6c6c;
   font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
 }
 
 #root {
@@ -17,10 +21,19 @@ html, body, #root {
 
 body {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+  min-height: 100vh;
   padding: 24px;
+}
+
+button {
   user-select: none;
+}
+
+:focus-visible {
+  outline: 3px solid #1f6feb;
+  outline-offset: 2px;
 }
 
 .app-content {
@@ -201,11 +214,11 @@ body {
   color: #111;
 }
 
-.field input:focus,
-.field select:focus {
-  outline: none;
+.field input:focus-visible,
+.field select:focus-visible {
+  outline: 3px solid #1f6feb;
+  outline-offset: 1px;
   border-color: #695d5d;
-  box-shadow: 0 0 0 3px rgba(105, 93, 93, 0.12);
 }
 
 .chip-group {
@@ -216,6 +229,7 @@ body {
 }
 
 .chip {
+  min-height: 44px;
   padding: 10px 14px;
   border: 1px solid #d7d7d7;
   border-radius: 999px;
@@ -252,13 +266,78 @@ body {
   transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.primary-btn:hover {
+.primary-btn:hover:not(:disabled) {
   opacity: 0.95;
   transform: translateY(-1px);
   box-shadow: 0 8px 18px rgba(105, 93, 93, 0.18);
 }
 
+.primary-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.form-error {
+  margin-bottom: 12px;
+  color: #c0392b;
+}
+
+.route-map {
+  width: 100%;
+  height: 360px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #e5e1e1;
+}
+
+.map-fallback {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: #555;
+  font-size: 14px;
+  text-align: center;
+}
+
+.map-marker {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #695d5d;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.map-marker.start {
+  background: #1f7a3d;
+  width: 32px;
+  height: 32px;
+  font-size: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip,
+  .primary-btn {
+    transition: none;
+  }
+
+  .chip:hover,
+  .primary-btn:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
 @media (max-width: 640px) {
+  .route-map {
+    height: 280px;
+  }
+
   .trip-preferences-form {
     padding: 22px 18px;
   }

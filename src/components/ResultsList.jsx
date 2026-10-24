@@ -1,3 +1,5 @@
+import RouteMap from "./RouteMap";
+
 function formatDriveTime(hours) {
   const totalMinutes = Math.round(hours * 60);
   const hoursPart = Math.floor(totalMinutes / 60);
@@ -27,6 +29,8 @@ export default function ResultsList({ route }) {
           </div>
         </div>
       </header>
+
+      <RouteMap route={route} />
 
       <ol className="results-list">
         {route.stops.map((stop) => (

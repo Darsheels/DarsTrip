@@ -72,10 +72,18 @@ export default function TripPreferencesForm({ onResults }) {
         roundTrip: true,
       });
 
-      onResults(directionsResponse.data);
+      onResults({
+        ...directionsResponse.data,
+        start: {
+          latitude,
+          longitude,
+          label: response.data.displayName || formData.startingCity,
+        },
+      });
       setStatus("idle");
     } catch (error) {
       console.error("Error building trip:", error);
+      onResults(null);
       setStatus("error");
       setErrorMessage(
         error.response?.data?.error ||
@@ -165,7 +173,9 @@ export default function TripPreferencesForm({ onResults }) {
       </div>
 
       {status === "error" && (
-        <p style={{ color: "#c0392b", marginBottom: "12px" }}>{errorMessage}</p>
+        <p className="form-error" role="alert">
+          {errorMessage}
+        </p>
       )}
 
       <button
@@ -173,7 +183,7 @@ export default function TripPreferencesForm({ onResults }) {
         className="primary-btn"
         disabled={status === "loading"}
       >
-        {status === "loading" ? "Finding your city..." : "Build My Route"}
+        {status === "loading" ? "Building your route…" : "Build My Route"}
       </button>
     </form>
   );
