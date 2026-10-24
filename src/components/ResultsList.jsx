@@ -1,4 +1,5 @@
 import RouteMap from "./RouteMap";
+import { buildGoogleMapsUrl } from "../utils/googleMapsLink";
 
 function formatDriveTime(hours) {
   const totalMinutes = Math.round(hours * 60);
@@ -18,15 +19,26 @@ export default function ResultsList({ route }) {
           <p className="results-kicker">Your itinerary</p>
           <h2 id="results-title">Ordered stops</h2>
         </div>
-        <div className="route-summary" aria-label="Route summary">
-          <div>
-            <span>Total distance</span>
-            <strong>{route.distanceMiles} mi</strong>
+        <div className="results-actions">
+          <div className="route-summary" role="group" aria-label="Route summary">
+            <div>
+              <span>Total distance</span>
+              <strong>{route.distanceMiles} mi</strong>
+            </div>
+            <div>
+              <span>Drive time</span>
+              <strong>{formatDriveTime(route.durationHours)}</strong>
+            </div>
           </div>
-          <div>
-            <span>Drive time</span>
-            <strong>{formatDriveTime(route.durationHours)}</strong>
-          </div>
+          <a
+            className="maps-link"
+            href={buildGoogleMapsUrl(route)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open in Google Maps
+            <span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
         </div>
       </header>
 

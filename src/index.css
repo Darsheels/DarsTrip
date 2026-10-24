@@ -93,9 +93,43 @@ button {
   font-size: 24px;
 }
 
+.results-actions {
+  display: grid;
+  gap: 14px;
+  justify-items: end;
+}
+
 .route-summary {
   display: flex;
   gap: 24px;
+}
+
+.maps-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #695d5d;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.maps-link:hover {
+  opacity: 0.95;
+  transform: translateY(-1px);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .route-summary div {
@@ -327,7 +361,12 @@ button {
     transition: none;
   }
 
+  .maps-link {
+    transition: none;
+  }
+
   .chip:hover,
+  .maps-link:hover,
   .primary-btn:hover:not(:disabled) {
     transform: none;
   }
@@ -348,6 +387,10 @@ button {
 
   .results-header {
     flex-direction: column;
+  }
+
+  .results-actions {
+    justify-items: start;
   }
 
   .form-grid {
