@@ -362,12 +362,6 @@ button {
   font-size: 11px;
 }
 
-.field-hint {
-  color: #695d5d;
-  font-size: 12px;
-  font-weight: 400;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .chip,
   .primary-btn {

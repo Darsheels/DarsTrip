@@ -16,7 +16,7 @@ export default function TripPreferencesForm({ onResults }) {
     destinationCity: "",
     routeType: "Coastal drive",
     tripLength: "3 - 5 days",
-    travelers: 2, // collected but not yet used by the backend
+    // travelers: 2, // collected but not yet used by the backend
   });
   const [status, setStatus] = useState("idle");
   const [errorMessage, setErrorMessage] = useState("");
@@ -135,7 +135,7 @@ export default function TripPreferencesForm({ onResults }) {
           />
         </label>
 
-        <label className="field">
+        <label className="field destination-field">
           <span>Destination (optional)</span>
           <input
             type="text"
@@ -144,11 +144,12 @@ export default function TripPreferencesForm({ onResults }) {
             onChange={handleChange}
             placeholder="e.g. Denver, CO"
             aria-describedby="destination-hint"
+            title="Leave blank for a round trip. With a destination, stops are picked along the way and trip length is ignored."
           />
-          <small id="destination-hint" className="field-hint">
+          {/* <small id="destination-hint" className="field-hint">
             Leave blank for a round trip. With a destination, stops are picked
             along the way and trip length is ignored.
-          </small>
+          </small> */}
         </label>
 
         <label className="field">
@@ -179,7 +180,7 @@ export default function TripPreferencesForm({ onResults }) {
           </select>
         </label>
 
-        <label className="field">
+        {/* <label className="field">
           <span>Travelers</span>
           <input
             type="number"
@@ -189,7 +190,7 @@ export default function TripPreferencesForm({ onResults }) {
             value={formData.travelers}
             onChange={handleChange}
           />
-        </label>
+        </label> */}
       </div>
 
       <div className="chip-group" aria-label="Road trip interests">
