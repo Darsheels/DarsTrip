@@ -65,6 +65,16 @@ export default function RouteMap({ route }) {
       .setPopup(startPopup)
       .addTo(map);
 
+    if (route.end) {
+      const endPopup = new mapboxgl.Popup({ offset: 20 }).setText(
+        route.end.label || "Destination",
+      );
+      new mapboxgl.Marker({ element: createMarkerElement("End", "end") })
+        .setLngLat([route.end.longitude, route.end.latitude])
+        .setPopup(endPopup)
+        .addTo(map);
+    }
+
     route.stops.forEach((stop, index) => {
       const popup = new mapboxgl.Popup({ offset: 18 }).setText(stop.name);
       new mapboxgl.Marker({ element: createMarkerElement(String(index + 1)) })

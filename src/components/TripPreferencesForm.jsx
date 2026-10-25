@@ -13,6 +13,7 @@ export default function TripPreferencesForm({ onResults }) {
   const [selectedChips, setSelectedChips] = useState(["Scenic stops"]);
   const [formData, setFormData] = useState({
     startingCity: "",
+    destinationCity: "",
     routeType: "Coastal drive",
     tripLength: "3 - 5 days",
     travelers: 2, // collected but not yet used by the backend
@@ -43,16 +44,34 @@ export default function TripPreferencesForm({ onResults }) {
     setErrorMessage("");
 
     try {
-      const response = await api.get("/API/geocode", {
-        params: { city: formData.startingCity },
-      });
+      // Destination is optional: blank means a round trip back to the start.
+      const destinationCity = formData.destinationCity.trim();
+      const isOneWay = destinationCity !== "";
+
+      const [response, destinationResponse] = await Promise.all([
+        api.get("/API/geocode", { params: { city: formData.startingCity } }),
+        isOneWay
+          ? api.get("/API/geocode", { params: { city: destinationCity } })
+          : null,
+      ]);
 
       const { latitude, longitude } = response.data;
+      const end = destinationResponse
+        ? {
+            latitude: destinationResponse.data.latitude,
+            longitude: destinationResponse.data.longitude,
+            label: destinationResponse.data.displayName || destinationCity,
+          }
+        : null;
 
       const placesResponse = await api.get("/API/places", {
         params: {
           latitude,
           longitude,
+          ...(end && {
+            endLatitude: end.latitude,
+            endLongitude: end.longitude,
+          }),
           routeType: formData.routeType,
           tripLength: formData.tripLength,
           interests: selectedChips.join(","),
@@ -63,13 +82,15 @@ export default function TripPreferencesForm({ onResults }) {
         ...formData,
         interests: selectedChips,
         startCoordinates: { latitude, longitude },
+        endCoordinates: end,
         nearbyPlaces: placesResponse.data.places,
       });
 
       const directionsResponse = await api.post("/API/directions", {
         start: { latitude, longitude },
+        ...(end && { end: { latitude: end.latitude, longitude: end.longitude } }),
         waypoints: placesResponse.data.places,
-        roundTrip: true,
+        roundTrip: !end,
       });
 
       onResults({
@@ -79,6 +100,7 @@ export default function TripPreferencesForm({ onResults }) {
           longitude,
           label: response.data.displayName || formData.startingCity,
         },
+        end,
       });
       setStatus("idle");
     } catch (error) {
@@ -111,6 +133,22 @@ export default function TripPreferencesForm({ onResults }) {
             placeholder="e.g. Austin, TX"
             required
           />
+        </label>
+
+        <label className="field">
+          <span>Destination (optional)</span>
+          <input
+            type="text"
+            name="destinationCity"
+            value={formData.destinationCity}
+            onChange={handleChange}
+            placeholder="e.g. Denver, CO"
+            aria-describedby="destination-hint"
+          />
+          <small id="destination-hint" className="field-hint">
+            Leave blank for a round trip. With a destination, stops are picked
+            along the way and trip length is ignored.
+          </small>
         </label>
 
         <label className="field">

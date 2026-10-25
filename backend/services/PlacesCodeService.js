@@ -1,5 +1,15 @@
-import { haversineKm } from "../utils/geo.js";
+import {
+  haversineKm,
+  interpolate,
+  distanceToSegmentKm,
+  progressAlong,
+} from "../utils/geo.js";
 const MAPBOX_SEARCH_URL = "https://api.mapbox.com/search/searchbox/v1/category";
+
+// One-way trips: how far a stop may sit from the straight start -> end line,
+// and how many search points we sample along that line.
+const ONE_WAY_CORRIDOR_KM = 100;
+const MAX_ANCHORS = 4;
 
 export async function findNearbyPlaces({
   latitude,
@@ -36,16 +46,53 @@ export async function findNearbyPlaces({
   }));
 }
 
+// Evenly spaced search points from start to end (inclusive). Longer trips get
+// more points so stops don't all bunch up near the ends.
+function buildAnchors(start, end) {
+  const distanceKm = haversineKm(start, end);
+  const count = Math.min(
+    MAX_ANCHORS,
+    Math.max(3, Math.ceil(distanceKm / 400) + 1),
+  );
+  return Array.from({ length: count }, (_, i) =>
+    interpolate(start, end, i / (count - 1)),
+  );
+}
+
+// Picks `n` items spread across a list that is already in route order.
+function pickEvenly(list, n) {
+  if (list.length <= n) return list;
+  if (n <= 1) return list.slice(0, n);
+  return Array.from({ length: n }, (_, i) =>
+    list[Math.round((i * (list.length - 1)) / (n - 1))],
+  );
+}
+
 export async function findTripPlaces({
   latitude,
   longitude,
+  endLatitude,
+  endLongitude,
   primaryCategory,
   interestCategories,
   radiusMeters,
   maxStops = 8,
 }) {
   const start = { latitude, longitude };
+  const isOneWay =
+    Number.isFinite(endLatitude) && Number.isFinite(endLongitude);
+  const end = isOneWay
+    ? { latitude: endLatitude, longitude: endLongitude }
+    : null;
   const radiusKm = radiusMeters ? radiusMeters / 1000 : Infinity;
+
+  // Round trip: search around the start only, capped by the trip-length radius.
+  // One way: search around points sampled along the route, keeping stops
+  // within a corridor of the start -> end line.
+  const anchors = isOneWay ? buildAnchors(start, end) : [start];
+  const isInRange = isOneWay
+    ? (p) => distanceToSegmentKm(start, end, p) <= ONE_WAY_CORRIDOR_KM
+    : (p) => p.distanceKm <= radiusKm;
 
   const searches = [
     { label: "route", category: primaryCategory, limit: 4 },
@@ -56,25 +103,31 @@ export async function findTripPlaces({
     })),
   ];
 
-  const results = await Promise.allSettled(
-    searches.map((s) =>
-      findNearbyPlaces({ latitude, longitude, category: s.category, limit: 10 }).then(
-        (places) =>
+  // Share each search's quota across the anchors.
+  const tasks = searches.flatMap((s) =>
+    anchors.map((anchor) => ({
+      label: s.label,
+      run: () =>
+        findNearbyPlaces({
+          latitude: anchor.latitude,
+          longitude: anchor.longitude,
+          category: s.category,
+          limit: 10,
+        }).then((places) =>
           places
             .map((p) => ({ ...p, distanceKm: Math.round(haversineKm(start, p)) }))
-            .filter((p) => p.distanceKm <= radiusKm)
-            .slice(0, s.limit)
+            .filter(isInRange)
+            .slice(0, Math.ceil(s.limit / anchors.length))
             .map((p) => ({ ...p, reason: s.label })),
-      ),
-    ),
+        ),
+    })),
   );
+
+  const results = await Promise.allSettled(tasks.map((t) => t.run()));
 
   results.forEach((r, i) => {
     if (r.status === "rejected") {
-      console.error(
-        `Places search "${searches[i].label}" failed:`,
-        r.reason.message,
-      );
+      console.error(`Places search "${tasks[i].label}" failed:`, r.reason.message);
     }
   });
 
@@ -95,5 +148,10 @@ export async function findTripPlaces({
     }
   }
 
-  return merged.slice(0, maxStops);
+  if (!isOneWay) return merged.slice(0, maxStops);
+
+  const inRouteOrder = merged.sort(
+    (a, b) => progressAlong(start, end, a) - progressAlong(start, end, b),
+  );
+  return pickEvenly(inRouteOrder, maxStops);
 }

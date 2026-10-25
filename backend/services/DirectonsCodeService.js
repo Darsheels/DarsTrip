@@ -1,4 +1,4 @@
-import { haversineKm } from "../utils/geo.js";
+import { haversineKm, progressAlong } from "../utils/geo.js";
 
 const MAPBOX_TOKEN = process.env.MAPBOX_ACCESS_TOKEN;
 const DIRECTIONS_URL = "https://api.mapbox.com/directions/v5/mapbox/driving";
@@ -27,12 +27,26 @@ function orderStops(start, stops) {
   return ordered;
 }
 
-export async function buildRoute({ start, waypoints, roundTrip = true }) {
+// One-way trips: order stops by how far along the start -> end line they sit,
+// so the route moves toward the destination instead of zigzagging.
+function orderStopsAlongRoute(start, end, stops) {
+  return [...stops].sort(
+    (a, b) => progressAlong(start, end, a) - progressAlong(start, end, b),
+  );
+}
 
-  const orderedStops = orderStops(start, waypoints);
+// Pass `end` for a one-way trip. Without it, the trip loops back to `start`
+// (unless roundTrip is explicitly false).
+export async function buildRoute({ start, end, waypoints, roundTrip = true }) {
+  const isOneWay = Boolean(end);
+
+  const orderedStops = isOneWay
+    ? orderStopsAlongRoute(start, end, waypoints)
+    : orderStops(start, waypoints);
 
   const points = [start, ...orderedStops];
-  if (roundTrip) points.push(start);
+  if (isOneWay) points.push(end);
+  else if (roundTrip) points.push(start);
 
   if (points.length > 25) {
     throw new Error("Too many waypoints (max 25 including start/end)");

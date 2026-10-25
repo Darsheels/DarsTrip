@@ -355,6 +355,19 @@ button {
   font-size: 11px;
 }
 
+.map-marker.end {
+  background: #b3261e;
+  width: 32px;
+  height: 32px;
+  font-size: 11px;
+}
+
+.field-hint {
+  color: #695d5d;
+  font-size: 12px;
+  font-weight: 400;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chip,
   .primary-btn {

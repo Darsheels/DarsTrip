@@ -1,17 +1,18 @@
-// Builds a Google Maps directions URL for a round trip: start -> stops -> start.
+// Builds a Google Maps directions URL: start -> stops -> end.
+// With no `end` on the route it is a round trip, so the end is the start.
 // Google Maps URLs accept up to 9 waypoints; the backend returns at most 8 stops.
 const MAX_WAYPOINTS = 9;
 
 const toPoint = ({ latitude, longitude }) => `${latitude},${longitude}`;
 
 export function buildGoogleMapsUrl(route) {
-  const { start, stops = [] } = route;
+  const { start, end, stops = [] } = route;
   const origin = toPoint(start);
 
   const params = new URLSearchParams({
     api: "1",
     origin,
-    destination: origin,
+    destination: end ? toPoint(end) : origin,
     travelmode: "driving",
   });
 

@@ -1,10 +1,15 @@
 import { buildRoute } from "../services/DirectonsCodeService.js";
 
 export async function getRoute(req, res) {
-  const { start, waypoints, roundTrip } = req.body;
+  const { start, end, waypoints, roundTrip } = req.body;
 
   if (!start?.latitude || !start?.longitude) {
     return res.status(400).json({ error: "Missing start coordinates" });
+  }
+
+  // `end` is optional: when present the trip is one-way to that point.
+  if (end && (!Number.isFinite(end.latitude) || !Number.isFinite(end.longitude))) {
+    return res.status(400).json({ error: "Invalid end coordinates" });
   }
 
   if (!Array.isArray(waypoints) || waypoints.length === 0) {
@@ -12,7 +17,7 @@ export async function getRoute(req, res) {
   }
 
   try {
-    const route = await buildRoute({ start, waypoints, roundTrip });
+    const route = await buildRoute({ start, end, waypoints, roundTrip });
 
     if (!route) {
       return res.status(404).json({ error: "No drivable route found between these points" });
