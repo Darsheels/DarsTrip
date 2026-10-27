@@ -1,5 +1,6 @@
 import { useState } from "react";
 import api from "../api";
+import CityAutocomplete from "./CityAutocomplete";
 
 const roadTripOptions = [
   "Scenic stops",
@@ -17,6 +18,12 @@ export default function TripPreferencesForm({ onResults }) {
     routeType: "Coastal drive",
     tripLength: "3 - 5 days",
     // travelers: 2, // collected but not yet used by the backend
+  });
+  // Set when the user picks an autocomplete suggestion; cleared when they edit the text.
+  // `field` is "startingCity" or "destinationCity".
+  const [selectedLocations, setSelectedLocations] = useState({
+    startingCity: null,
+    destinationCity: null,
   });
   const [status, setStatus] = useState("idle");
   const [errorMessage, setErrorMessage] = useState("");
@@ -38,6 +45,24 @@ export default function TripPreferencesForm({ onResults }) {
     }));
   };
 
+  const handleCityInput = (field) => (value) => {
+    setFormData((current) => ({ ...current, [field]: value }));
+    setSelectedLocations((current) => ({ ...current, [field]: null }));
+  };
+
+  const handleCitySelect = (field) => (suggestion) => {
+    setFormData((current) => ({ ...current, [field]: suggestion.displayName }));
+    setSelectedLocations((current) => ({ ...current, [field]: suggestion }));
+  };
+
+  // Use the picked suggestion's coordinates if there is one; otherwise geocode the typed text.
+  const resolveCity = async (field, cityText) => {
+    const picked = selectedLocations[field];
+    if (picked) return picked;
+    const { data } = await api.get("/API/geocode", { params: { city: cityText } });
+    return data;
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setStatus("loading");
@@ -48,19 +73,17 @@ export default function TripPreferencesForm({ onResults }) {
       const destinationCity = formData.destinationCity.trim();
       const isOneWay = destinationCity !== "";
 
-      const [response, destinationResponse] = await Promise.all([
-        api.get("/API/geocode", { params: { city: formData.startingCity } }),
-        isOneWay
-          ? api.get("/API/geocode", { params: { city: destinationCity } })
-          : null,
+      const [startLocation, destinationLocation] = await Promise.all([
+        resolveCity("startingCity", formData.startingCity),
+        isOneWay ? resolveCity("destinationCity", destinationCity) : null,
       ]);
 
-      const { latitude, longitude } = response.data;
-      const end = destinationResponse
+      const { latitude, longitude } = startLocation;
+      const end = destinationLocation
         ? {
-            latitude: destinationResponse.data.latitude,
-            longitude: destinationResponse.data.longitude,
-            label: destinationResponse.data.displayName || destinationCity,
+            latitude: destinationLocation.latitude,
+            longitude: destinationLocation.longitude,
+            label: destinationLocation.displayName || destinationCity,
           }
         : null;
 
@@ -98,7 +121,7 @@ export default function TripPreferencesForm({ onResults }) {
         start: {
           latitude,
           longitude,
-          label: response.data.displayName || formData.startingCity,
+          label: startLocation.displayName || formData.startingCity,
         },
         end,
       });
@@ -123,34 +146,26 @@ export default function TripPreferencesForm({ onResults }) {
       </div>
 
       <div className="form-grid">
-        <label className="field">
-          <span>Starting city</span>
-          <input
-            type="text"
-            name="startingCity"
-            value={formData.startingCity}
-            onChange={handleChange}
-            placeholder="e.g. Austin, TX"
-            required
-          />
-        </label>
+        <CityAutocomplete
+          label="Starting city"
+          name="startingCity"
+          value={formData.startingCity}
+          onChange={handleCityInput("startingCity")}
+          onSelect={handleCitySelect("startingCity")}
+          placeholder="e.g. Austin, TX"
+          required
+        />
 
-        <label className="field destination-field">
-          <span>Destination (optional)</span>
-          <input
-            type="text"
-            name="destinationCity"
-            value={formData.destinationCity}
-            onChange={handleChange}
-            placeholder="e.g. Denver, CO"
-            aria-describedby="destination-hint"
-            title="Leave blank for a round trip. With a destination, stops are picked along the way and trip length is ignored."
-          />
-          {/* <small id="destination-hint" className="field-hint">
-            Leave blank for a round trip. With a destination, stops are picked
-            along the way and trip length is ignored.
-          </small> */}
-        </label>
+        <CityAutocomplete
+          className="destination-field"
+          label="Destination (optional)"
+          name="destinationCity"
+          value={formData.destinationCity}
+          onChange={handleCityInput("destinationCity")}
+          onSelect={handleCitySelect("destinationCity")}
+          placeholder="e.g. Denver, CO"
+          title="Leave blank for a round trip. With a destination, stops are picked along the way and trip length is ignored."
+        />
 
         <label className="field">
           <span>Route type</span>
