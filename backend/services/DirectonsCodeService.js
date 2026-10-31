@@ -79,10 +79,20 @@ export async function buildRoute({ start, end, waypoints, roundTrip = true }) {
 
   const route = data.routes[0];
 
+  // legs[i] is the drive from points[i] to points[i + 1]. With points ordered
+  // start -> stops -> end/start, legs[i] is the drive that arrives at stop i,
+  // and the last leg is the drive to the end (or back to the start).
+  const legs = (route.legs ?? []).map((leg) => ({
+    distanceMiles: Math.round((leg.distance / 1609.34) * 10) / 10,
+    durationMinutes: Math.round(leg.duration / 60),
+  }));
+
   return {
     geometry: route.geometry,
     distanceMiles: Math.round((route.distance / 1609.34) * 10) / 10,
     durationHours: Math.round((route.duration / 3600) * 10) / 10,
+    durationMinutes: Math.round(route.duration / 60),
+    legs,
     stops: orderedStops,
   };
 }

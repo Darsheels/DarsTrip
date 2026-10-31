@@ -124,6 +124,11 @@ export default function TripPreferencesForm({ onResults }) {
           label: startLocation.displayName || formData.startingCity,
         },
         end,
+        trip: {
+          routeType: formData.routeType,
+          tripLength: formData.tripLength,
+          interests: selectedChips,
+        },
       });
       setStatus("idle");
     } catch (error) {
