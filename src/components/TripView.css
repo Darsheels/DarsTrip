@@ -469,6 +469,56 @@
   background: var(--tv-paper);
 }
 
+.trip-footer {
+  display: grid;
+  gap: 10px;
+}
+
+.trip-save-btn {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid var(--tv-blue);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--tv-blue);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.trip-save-btn:hover:not(:disabled) {
+  background: var(--tv-blue-soft);
+}
+
+.trip-save-btn:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.trip-save-btn.is-saved:disabled {
+  border-color: var(--tv-line);
+  background: var(--tv-card);
+  color: var(--tv-start);
+  opacity: 1;
+  cursor: default;
+}
+
+.trip-save-error {
+  color: var(--tv-end);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.trip-save-note {
+  color: var(--tv-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
 .trip-maps-link {
   display: flex;
   min-height: 48px;

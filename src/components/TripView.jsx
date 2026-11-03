@@ -3,7 +3,8 @@ import RouteMap from "./RouteMap";
 import ItineraryList from "./ItineraryList";
 import ExploreList from "./ExploreList";
 import TripDetails from "./TripDetails";
-import { ArrowLeftIcon, ExternalIcon } from "./icons";
+import { ArrowLeftIcon, BookmarkIcon, CheckIcon, ExternalIcon } from "./icons";
+import api from "../api";
 import { buildGoogleMapsUrl } from "../utils/googleMapsLink";
 import { cityName } from "../utils/format";
 import "./TripView.css";
@@ -14,10 +15,33 @@ const TABS = [
   { id: "explore", label: "Explore" },
 ];
 
-export default function TripView({ route, onClose }) {
+// `savedTripId` is set when this route is already stored (just saved, or opened
+// from "My trips"); `onSaved(id)` tells the parent a new save succeeded.
+export default function TripView({ route, onClose, savedTripId = null, onSaved }) {
   const [tab, setTab] = useState("itinerary");
   const [activeIndex, setActiveIndex] = useState(null);
+  const [saveStatus, setSaveStatus] = useState("idle"); // idle | saving | error
+  const [saveError, setSaveError] = useState("");
   const titleRef = useRef(null);
+
+  const isSaved = savedTripId !== null;
+
+  const handleSave = async () => {
+    if (isSaved || saveStatus === "saving") return;
+
+    setSaveStatus("saving");
+    setSaveError("");
+
+    try {
+      const { data } = await api.post("/API/trips", route);
+      setSaveStatus("idle");
+      onSaved?.(data.id);
+    } catch (error) {
+      console.error("Error saving trip:", error);
+      setSaveStatus("error");
+      setSaveError(error.response?.data?.error || "Couldn't save this trip.");
+    }
+  };
 
   useEffect(() => {
     // The trip view covers the page, so stop the form behind it from scrolling.
@@ -139,6 +163,33 @@ export default function TripView({ route, onClose }) {
         ))}
 
         <footer className="trip-footer">
+          <button
+            type="button"
+            className={`trip-save-btn ${isSaved ? "is-saved" : ""}`.trim()}
+            onClick={handleSave}
+            disabled={isSaved || saveStatus === "saving"}
+          >
+            {isSaved ? (
+              <CheckIcon width={17} height={17} />
+            ) : (
+              <BookmarkIcon width={17} height={17} />
+            )}
+            {isSaved
+              ? "Saved to My trips"
+              : saveStatus === "saving"
+                ? "Saving…"
+                : "Save trip"}
+          </button>
+          {saveStatus === "error" && (
+            <p className="trip-save-error" role="alert">
+              {saveError}
+            </p>
+          )}
+          <p className="trip-save-note">
+            {isSaved
+              ? "Saved on this browser only."
+              : "Trips are saved on this browser only."}
+          </p>
           <a
             className="trip-maps-link"
             href={buildGoogleMapsUrl(route)}
