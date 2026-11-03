@@ -1,6 +1,5 @@
 import { haversineKm, progressAlong } from "../utils/geo.js";
 
-const MAPBOX_TOKEN = process.env.MAPBOX_ACCESS_TOKEN;
 const DIRECTIONS_URL = "https://api.mapbox.com/directions/v5/mapbox/driving";
 
 function orderStops(start, stops) {
@@ -39,6 +38,10 @@ function orderStopsAlongRoute(start, end, stops) {
 // (unless roundTrip is explicitly false).
 export async function buildRoute({ start, end, waypoints, roundTrip = true }) {
   const isOneWay = Boolean(end);
+  const MAPBOX_TOKEN = process.env.MAPBOX_ACCESS_TOKEN?.trim();
+  if (!MAPBOX_TOKEN) {
+    throw new Error("Missing MAPBOX_ACCESS_TOKEN in environment");
+  }
 
   const orderedStops = isOneWay
     ? orderStopsAlongRoute(start, end, waypoints)
