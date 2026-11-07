@@ -16,11 +16,9 @@ export default function TripPreferencesForm({ onResults }) {
     startingCity: "",
     destinationCity: "",
     routeType: "Coastal drive",
-    tripLength: "3 - 5 days",
-    // travelers: 2, // collected but not yet used by the backend
+    tripLength: "3 - 5 days"
   });
-  // Set when the user picks an autocomplete suggestion; cleared when they edit the text.
-  // `field` is "startingCity" or "destinationCity".
+
   const [selectedLocations, setSelectedLocations] = useState({
     startingCity: null,
     destinationCity: null,
@@ -55,7 +53,6 @@ export default function TripPreferencesForm({ onResults }) {
     setSelectedLocations((current) => ({ ...current, [field]: suggestion }));
   };
 
-  // Use the picked suggestion's coordinates if there is one; otherwise geocode the typed text.
   const resolveCity = async (field, cityText) => {
     const picked = selectedLocations[field];
     if (picked) return picked;
@@ -69,7 +66,6 @@ export default function TripPreferencesForm({ onResults }) {
     setErrorMessage("");
 
     try {
-      // Destination is optional: blank means a round trip back to the start.
       const destinationCity = formData.destinationCity.trim();
       const isOneWay = destinationCity !== "";
 
@@ -199,18 +195,6 @@ export default function TripPreferencesForm({ onResults }) {
             <option>2+ weeks</option>
           </select>
         </label>
-
-        {/* <label className="field">
-          <span>Travelers</span>
-          <input
-            type="number"
-            name="travelers"
-            min="1"
-            max="12"
-            value={formData.travelers}
-            onChange={handleChange}
-          />
-        </label> */}
       </div>
 
       <div className="chip-group" aria-label="Road trip interests">

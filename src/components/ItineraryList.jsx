@@ -114,7 +114,10 @@ export default function ItineraryList({ route, activeIndex, onSelect }) {
                   >
                     View in Google Maps
                     <ExternalIcon width={15} height={15} />
-                    <span className="visually-hidden"> (opens in a new tab)</span>
+                    <span className="visually-hidden">
+                      {" "}
+                      (opens in a new tab)
+                    </span>
                   </a>
                 </div>
               </div>

@@ -8,8 +8,6 @@ const ROUTE_BLUE = "#1f5fe0";
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-// Mapbox positions a marker by setting `transform` on its element, so the
-// visible circle is a child; that lets the active pin scale without a clash.
 function createPin({ label, className = "", ariaLabel, onActivate }) {
   const el = document.createElement("div");
   el.className = `map-pin ${className}`.trim();
@@ -34,7 +32,6 @@ function createPin({ label, className = "", ariaLabel, onActivate }) {
       }
     });
   }
-
   return el;
 }
 
@@ -128,7 +125,6 @@ export default function RouteMap({ route, activeIndex = null, onSelect }) {
     );
     map.fitBounds(bounds, { padding: 70, duration: 0 });
 
-    // The container changes size with the layout (sidebar, mobile stack).
     const observer = new ResizeObserver(() => map.resize());
     observer.observe(containerRef.current);
 
@@ -141,7 +137,6 @@ export default function RouteMap({ route, activeIndex = null, onSelect }) {
     };
   }, [route]);
 
-  // Highlight the selected stop and bring it into view.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;

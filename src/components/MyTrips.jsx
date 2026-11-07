@@ -13,8 +13,6 @@ const formatSavedDate = (iso) =>
 
 const errorText = (error, fallback) => error.response?.data?.error || fallback;
 
-// Lists the trips saved by this browser session. `refreshKey` changes when a
-// trip is saved elsewhere, which reloads the list.
 export default function MyTrips({ refreshKey, onOpen, onDeleted }) {
   const [trips, setTrips] = useState([]);
   const [status, setStatus] = useState("loading"); // loading | ready | error

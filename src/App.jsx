@@ -6,12 +6,9 @@ import MyTrips from "./components/MyTrips";
 function App() {
   const [route, setRoute] = useState(null);
   const [showTrip, setShowTrip] = useState(false);
-  // Id of the stored copy of `route`, or null when it hasn't been saved.
   const [savedTripId, setSavedTripId] = useState(null);
-  // Bumped after a save so "My trips" reloads.
   const [tripsVersion, setTripsVersion] = useState(0);
 
-  // A freshly built route has not been saved yet.
   const handleResults = (nextRoute) => {
     setRoute(nextRoute);
     setSavedTripId(null);
@@ -29,7 +26,6 @@ function App() {
     setTripsVersion((version) => version + 1);
   };
 
-  // Deleting the trip that's currently loaded lets it be saved again.
   const handleDeleted = (id) => {
     if (id === savedTripId) setSavedTripId(null);
   };
@@ -54,7 +50,7 @@ function App() {
         />
       </div>
 
-      {/* The form stays mounted underneath, so "Edit trip" keeps every answer. */}
+      
       {route && showTrip && (
         <TripView
           route={route}
