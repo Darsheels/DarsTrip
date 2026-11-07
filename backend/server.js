@@ -6,18 +6,43 @@ import geocodeRoutes from "./routes/GeoCodeRoute.js";
 import placesRoutes from "./routes/PlacesCodeRoute.js";
 import directionsRoutes from "./routes/DirectionsCodeRoute.js";
 import tripsRoutes from "./routes/TripsRoute.js";
+import {
+  directionsLimiter,
+  geocodeLimiter,
+  globalLimiter,
+  placesLimiter,
+  tripsWriteLimiter,
+} from "./middleware/rateLimit.js";
 
 const app = express();
 
+// Rate limits key on req.ip. Behind a reverse proxy or host load balancer, set
+// TRUST_PROXY to the number of proxy hops (usually 1); otherwise every request
+// looks like it comes from the proxy and they all share one bucket.
+if (process.env.TRUST_PROXY) {
+  const hops = Number(process.env.TRUST_PROXY);
+  app.set("trust proxy", Number.isInteger(hops) ? hops : process.env.TRUST_PROXY);
+}
+
+// cors() first so 429 responses still carry CORS headers and the browser can
+// read them; preflight requests end inside cors() and never count as hits.
 app.use(cors());
+app.use(globalLimiter);
 // A saved trip carries the full route geometry, which can exceed the default
 // 100kb JSON limit. This router gets its own parser and must be mounted
 // before the global one below, which would otherwise reject the body first.
-app.use("/API/trips", express.json({ limit: "5mb" }), tripsRoutes);
+// The write limiter sits ahead of that parser so throttled clients are
+// rejected before a 5mb body is read.
+app.use(
+  "/API/trips",
+  tripsWriteLimiter,
+  express.json({ limit: "5mb" }),
+  tripsRoutes,
+);
 app.use(express.json());
-app.use("/API/geocode", geocodeRoutes);
-app.use("/API/places", placesRoutes);
-app.use("/API/directions", directionsRoutes);
+app.use("/API/geocode", geocodeLimiter, geocodeRoutes);
+app.use("/API/places", placesLimiter, placesRoutes);
+app.use("/API/directions", directionsLimiter, directionsRoutes);
 
 app.get("/", (req, res) => {
   res.send("Backend is running");
