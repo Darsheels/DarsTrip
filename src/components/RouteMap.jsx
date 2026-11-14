@@ -176,7 +176,7 @@ export default function RouteMap({ route, activeIndex = null, onSelect }) {
     <div
       ref={containerRef}
       className="trip-map"
-      role="img"
+      role="group"
       aria-label="Map of your route with numbered stops"
     />
   );

@@ -6,7 +6,7 @@ import TripDetails from "./TripDetails";
 import { ArrowLeftIcon, BookmarkIcon, CheckIcon, ExternalIcon } from "./icons";
 import api from "../api";
 import { buildGoogleMapsUrl } from "../utils/googleMapsLink";
-import { cityName } from "../utils/format";
+import { cityName, tripTitle } from "../utils/format";
 import "./TripView.css";
 
 const TABS = [
@@ -23,6 +23,11 @@ export default function TripView({ route, onClose, savedTripId = null, onSaved }
   const [saveStatus, setSaveStatus] = useState("idle"); // idle | saving | error
   const [saveError, setSaveError] = useState("");
   const titleRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const isSaved = savedTripId !== null;
 
@@ -47,10 +52,28 @@ export default function TripView({ route, onClose, savedTripId = null, onSaved }
     // The trip view covers the page, so stop the form behind it from scrolling.
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+
+    // Remember what had focus (usually the "Build My Route" button) so closing
+    // the view puts the keyboard user back where they were.
+    const previouslyFocused = document.activeElement;
     titleRef.current?.focus();
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        onCloseRef.current?.();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+      if (
+        previouslyFocused instanceof HTMLElement &&
+        document.contains(previouslyFocused)
+      ) {
+        previouslyFocused.focus();
+      }
     };
   }, []);
 
@@ -72,9 +95,11 @@ export default function TripView({ route, onClose, savedTripId = null, onSaved }
   };
 
   const startCity = cityName(route.start.label) || "Your start";
-  const endCity = route.end ? cityName(route.end.label) : null;
-  const title = endCity ? `${startCity} to ${endCity}` : `${startCity} round trip`;
-  const subtitle = endCity ? "One-way road trip" : `Loop starting and ending in ${startCity}`;
+  const endCity = route.end ? cityName(route.end.label) : "";
+  const title = tripTitle(route);
+  const subtitle = endCity
+    ? "One-way road trip"
+    : `Loop starting and ending in ${startCity}`;
 
   return (
     <main className="trip-view" aria-label="Your road trip">

@@ -19,6 +19,14 @@ export function cityName(label) {
   return (label ?? "").split(",")[0].trim();
 }
 
+// Same wording the backend stores as a saved trip's title
+// (backend/utils/TripTitle.js); test/tripTitle.test.js keeps them in sync.
+export function tripTitle({ start, end }) {
+  const startCity = cityName(start.label) || "Your start";
+  const endCity = end ? cityName(end.label) : "";
+  return endCity ? `${startCity} to ${endCity}` : `${startCity} round trip`;
+}
+
 // Stops matched by the route type have reason "route"; show the type's name instead.
 export function reasonLabel(reason, trip) {
   return reason === "route" ? (trip?.routeType ?? "Route type") : reason;

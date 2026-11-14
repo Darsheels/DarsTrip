@@ -64,6 +64,18 @@ button {
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.15);
 }
 
+.trip-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: #e8e5df;
+  color: #1c2230;
+  font-size: 16px;
+  font-weight: 700;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

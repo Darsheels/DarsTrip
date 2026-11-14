@@ -25,14 +25,16 @@ export default function CityAutocomplete({
   const listId = `${baseId}-list`;
   const optionId = (index) => `${baseId}-option-${index}`;
 
-  // Picking a suggestion rewrites `value`; don't re-query for that change.
-  const skipNextFetch = useRef(false);
+  // The text a picked suggestion put in the field. Picking rewrites `value`,
+  // and we don't want to re-query for that exact text. Comparing against the
+  // value (instead of a one-shot flag) can't go stale when the picked text
+  // happens to equal what was already typed, in which case `value` never
+  // changes and the effect below never runs.
+  const selectedValue = useRef(null);
 
   useEffect(() => {
-    if (skipNextFetch.current) {
-      skipNextFetch.current = false;
-      return;
-    }
+    if (value === selectedValue.current) return;
+    selectedValue.current = null;
 
     const query = value.trim();
     if (query.length < MIN_CHARS) {
@@ -65,7 +67,7 @@ export default function CityAutocomplete({
   }, [value]);
 
   const choose = (suggestion) => {
-    skipNextFetch.current = true;
+    selectedValue.current = suggestion.displayName;
     onSelect(suggestion);
     setSuggestions([]);
     setOpen(false);
