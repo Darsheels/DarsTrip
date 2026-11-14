@@ -1,4 +1,5 @@
 import db from "../db.js";
+import { buildTitle } from "../utils/TripTitle.js";
 import { getDurationMinutes } from "../utils/TripValidation.js";
 
 // Saved trips are anonymous, so cap how many one session can store.
@@ -19,49 +20,57 @@ const SUMMARY_COLUMNS = `
   created_at AS "createdAt"
 `;
 
-// "Austin, Texas, United States" -> "Austin"
-const cityName = (label) => (label ?? "").split(",")[0].trim();
-
-// Same wording the trip view shows in its header.
-function buildTitle({ start, end }) {
-  const startCity = cityName(start.label) || "Your start";
-  const endCity = end ? cityName(end.label) : "";
-  return endCity ? `${startCity} to ${endCity}` : `${startCity} round trip`;
-}
-
 // Returns the saved trip's summary, or null when the session is at its cap.
-// The cap check and the insert are one statement, so concurrent saves can't
-// both slip past it.
+//
+// A single INSERT ... WHERE count < cap is not enough on its own: under
+// Postgres's default READ COMMITTED isolation, two concurrent statements can
+// both count 49 rows and both insert. So the save runs in a transaction that
+// first takes a per-session advisory lock; the lock is released automatically
+// at COMMIT/ROLLBACK, and saves from other sessions are unaffected.
 export async function saveTrip(sessionId, route) {
   const trip = route.trip ?? {};
+  const client = await db.getClient();
 
-  const rows = await db.all(
-    `INSERT INTO trips (
-       session_id, title, start_label, end_label, route_type, trip_length,
-       interests, distance_miles, duration_minutes, stop_count, route_json
-     )
-     SELECT
-       $1::text, $2::text, $3::text, $4::text, $5::text, $6::text,
-       $7::text[], $8::float8, $9::int, $10::int, $11::jsonb
-     WHERE (SELECT count(*) FROM trips WHERE session_id = $1::text) < $12::int
-     RETURNING ${SUMMARY_COLUMNS}`,
-    [
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1::text))", [
       sessionId,
-      buildTitle(route),
-      route.start.label || "Unknown start",
-      route.end ? route.end.label || "Unknown destination" : null,
-      trip.routeType ?? null,
-      trip.tripLength ?? null,
-      trip.interests ?? [],
-      route.distanceMiles,
-      getDurationMinutes(route),
-      route.stops.length,
-      JSON.stringify(route),
-      MAX_TRIPS_PER_SESSION,
-    ],
-  );
+    ]);
 
-  return rows[0] ?? null;
+    const { rows } = await client.query(
+      `INSERT INTO trips (
+         session_id, title, start_label, end_label, route_type, trip_length,
+         interests, distance_miles, duration_minutes, stop_count, route_json
+       )
+       SELECT
+         $1::text, $2::text, $3::text, $4::text, $5::text, $6::text,
+         $7::text[], $8::float8, $9::int, $10::int, $11::jsonb
+       WHERE (SELECT count(*) FROM trips WHERE session_id = $1::text) < $12::int
+       RETURNING ${SUMMARY_COLUMNS}`,
+      [
+        sessionId,
+        buildTitle(route),
+        route.start.label || "Unknown start",
+        route.end ? route.end.label || "Unknown destination" : null,
+        trip.routeType ?? null,
+        trip.tripLength ?? null,
+        trip.interests ?? [],
+        route.distanceMiles,
+        getDurationMinutes(route),
+        route.stops.length,
+        JSON.stringify(route),
+        MAX_TRIPS_PER_SESSION,
+      ],
+    );
+
+    await client.query("COMMIT");
+    return rows[0] ?? null;
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 export function listTrips(sessionId, { limit = 50, offset = 0 } = {}) {

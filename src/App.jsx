@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import TripPreferencesForm from "./components/TripPreferencesForm";
-import TripView from "./components/TripView";
 import MyTrips from "./components/MyTrips";
+
+// TripView pulls in mapbox-gl, by far the heaviest dependency, so it loads only
+// once someone actually opens a trip.
+const TripView = lazy(() => import("./components/TripView"));
 
 function App() {
   const [route, setRoute] = useState(null);
@@ -30,9 +33,13 @@ function App() {
     if (id === savedTripId) setSavedTripId(null);
   };
 
+  const isTripOpen = Boolean(route) && showTrip;
+
   return (
     <>
-      <div className="app-content">
+      {/* The trip view is a full-screen overlay, so take the page behind it out
+          of the tab order and the accessibility tree while it is open. */}
+      <div className="app-content" inert={isTripOpen}>
         <TripPreferencesForm onResults={handleResults} />
         {route && !showTrip && (
           <button
@@ -50,14 +57,21 @@ function App() {
         />
       </div>
 
-      
-      {route && showTrip && (
-        <TripView
-          route={route}
-          savedTripId={savedTripId}
-          onSaved={handleSaved}
-          onClose={() => setShowTrip(false)}
-        />
+      {isTripOpen && (
+        <Suspense
+          fallback={
+            <div className="trip-loading" role="status">
+              Loading your trip…
+            </div>
+          }
+        >
+          <TripView
+            route={route}
+            savedTripId={savedTripId}
+            onSaved={handleSaved}
+            onClose={() => setShowTrip(false)}
+          />
+        </Suspense>
       )}
     </>
   );

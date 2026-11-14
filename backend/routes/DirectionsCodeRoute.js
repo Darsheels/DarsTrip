@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getRoute } from "../controllers/DirectionCodeController.js";
+import { getRoute } from "../controllers/DirectionsCodeController.js";
 
 const router = Router();
 

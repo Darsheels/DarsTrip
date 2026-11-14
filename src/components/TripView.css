@@ -463,15 +463,12 @@
 /* ---------- Footer ---------- */
 
 .trip-footer {
+  display: grid;
   flex: none;
+  gap: 10px;
   padding: 14px 18px;
   border-top: 1px solid var(--tv-line);
   background: var(--tv-paper);
-}
-
-.trip-footer {
-  display: grid;
-  gap: 10px;
 }
 
 .trip-save-btn {

@@ -6,6 +6,7 @@ import geocodeRoutes from "./routes/GeoCodeRoute.js";
 import placesRoutes from "./routes/PlacesCodeRoute.js";
 import directionsRoutes from "./routes/DirectionsCodeRoute.js";
 import tripsRoutes from "./routes/TripsRoute.js";
+import { securityHeaders } from "./middleware/securityHeaders.js";
 import {
   directionsLimiter,
   geocodeLimiter,
@@ -24,12 +25,31 @@ if (process.env.TRUST_PROXY) {
   app.set("trust proxy", Number.isInteger(hops) ? hops : process.env.TRUST_PROXY);
 }
 
+app.disable("x-powered-by");
+app.use(securityHeaders);
+
+// CORS_ORIGIN is a comma-separated list of allowed frontend origins, e.g.
+// "https://darstrip.example.com". Leaving it unset allows any origin, which is
+// convenient in development but should not be the production setting.
+const allowedOrigins = (process.env.CORS_ORIGIN ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (allowedOrigins.length === 0 && process.env.NODE_ENV === "production") {
+  console.warn(
+    "CORS_ORIGIN is not set: this API accepts requests from any origin.",
+  );
+}
+
 // cors() first so 429 responses still carry CORS headers and the browser can
 // read them; preflight requests end inside cors() and never count as hits.
-app.use(cors());
+app.use(cors(allowedOrigins.length > 0 ? { origin: allowedOrigins } : undefined));
 app.use(globalLimiter);
 // A saved trip carries the full route geometry, which can exceed the default
-// 100kb JSON limit. This router gets its own parser and must be mounted
+// 100kb JSON limit (a long cross-country route is a few MB of coordinates).
+// validateRoute() caps the point count and checks every coordinate. This
+// router gets its own parser and must be mounted
 // before the global one below, which would otherwise reject the body first.
 // The write limiter sits ahead of that parser so throttled clients are
 // rejected before a 5mb body is read.

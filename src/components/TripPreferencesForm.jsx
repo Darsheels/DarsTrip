@@ -37,10 +37,7 @@ export default function TripPreferencesForm({ onResults }) {
   const handleChange = (event) => {
     const { name, value } = event.target;
 
-    setFormData((current) => ({
-      ...current,
-      [name]: name === "travelers" ? Number(value) : value,
-    }));
+    setFormData((current) => ({ ...current, [name]: value }));
   };
 
   const handleCityInput = (field) => (value) => {
@@ -95,14 +92,6 @@ export default function TripPreferencesForm({ onResults }) {
           tripLength: formData.tripLength,
           interests: selectedChips.join(","),
         },
-      });
-
-      console.log({
-        ...formData,
-        interests: selectedChips,
-        startCoordinates: { latitude, longitude },
-        endCoordinates: end,
-        nearbyPlaces: placesResponse.data.places,
       });
 
       const directionsResponse = await api.post("/API/directions", {
