@@ -68,6 +68,7 @@ function pickEvenly(list, n) {
   );
 }
 
+// Resolves to { places, failedSearches }.
 export async function findTripPlaces({
   latitude,
   longitude,
@@ -125,8 +126,13 @@ export async function findTripPlaces({
 
   const results = await Promise.allSettled(tasks.map((t) => t.run()));
 
+  // Labels of searches that failed outright (de-duplicated: one label runs once
+  // per anchor), so the caller can tell "nothing nearby" from "bad search".
+  const failedSearches = new Set();
+
   results.forEach((r, i) => {
     if (r.status === "rejected") {
+      failedSearches.add(tasks[i].label);
       console.error(`Places search "${tasks[i].label}" failed:`, r.reason.message);
     }
   });
@@ -148,10 +154,14 @@ export async function findTripPlaces({
     }
   }
 
-  if (!isOneWay) return merged.slice(0, maxStops);
+  const failed = [...failedSearches];
+
+  if (!isOneWay) {
+    return { places: merged.slice(0, maxStops), failedSearches: failed };
+  }
 
   const inRouteOrder = merged.sort(
     (a, b) => progressAlong(start, end, a) - progressAlong(start, end, b),
   );
-  return pickEvenly(inRouteOrder, maxStops);
+  return { places: pickEvenly(inRouteOrder, maxStops), failedSearches: failed };
 }

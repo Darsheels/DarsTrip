@@ -13,9 +13,19 @@ const poolConfig = {
 };
 
 if (process.env.NODE_ENV === "production" || process.env.DB_SSL === "true") {
-  poolConfig.ssl = process.env.DB_CA_CERT
-    ? { ca: process.env.DB_CA_CERT }
-    : { rejectUnauthorized: false }; // TODO: tighten once your host's CA is known
+  if (process.env.DB_CA_CERT) {
+    // Verify the server against your host's CA certificate.
+    poolConfig.ssl = { ca: process.env.DB_CA_CERT };
+  } else if (process.env.DB_SSL_ALLOW_UNAUTHORIZED === "true") {
+    // Escape hatch for hosts that use a self-signed certificate and don't
+    // publish a CA. The connection is encrypted but the server isn't verified.
+    console.warn(
+      "DB_SSL_ALLOW_UNAUTHORIZED=true: database TLS certificate is NOT verified. Set DB_CA_CERT instead.",
+    );
+    poolConfig.ssl = { rejectUnauthorized: false };
+  } else {
+    poolConfig.ssl = { rejectUnauthorized: true };
+  }
 }
 
 if (isFullUri) {

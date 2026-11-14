@@ -2,6 +2,9 @@ import { haversineKm, progressAlong } from "../utils/geo.js";
 
 const DIRECTIONS_URL = "https://api.mapbox.com/directions/v5/mapbox/driving";
 
+// Mapbox Directions accepts at most 25 coordinates per request.
+export const MAX_ROUTE_POINTS = 25;
+
 function orderStops(start, stops) {
   const remaining = [...stops];
   const ordered = [];
@@ -51,8 +54,10 @@ export async function buildRoute({ start, end, waypoints, roundTrip = true }) {
   if (isOneWay) points.push(end);
   else if (roundTrip) points.push(start);
 
-  if (points.length > 25) {
-    throw new Error("Too many waypoints (max 25 including start/end)");
+  if (points.length > MAX_ROUTE_POINTS) {
+    throw new Error(
+      `Too many waypoints (max ${MAX_ROUTE_POINTS} including start/end)`,
+    );
   }
 
   const coordinates = points
