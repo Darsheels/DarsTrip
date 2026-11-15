@@ -84,7 +84,7 @@ export default function MyTrips({ refreshKey, onOpen, onDeleted }) {
     <section className="my-trips" aria-labelledby="my-trips-heading">
       <div className="my-trips-header">
         <h2 id="my-trips-heading">My trips</h2>
-        <p>Saved on this browser only.</p>
+        {/* <p>Saved on this browser only.</p> */}
       </div>
 
       {error && (

@@ -19,12 +19,15 @@ export function createRateLimiter({
   const hits = new Map(); // ip -> { count, resetAt }
 
   // Drop expired entries so the Map can't grow without bound.
-  const sweep = setInterval(() => {
-    const now = Date.now();
-    for (const [ip, entry] of hits) {
-      if (entry.resetAt <= now) hits.delete(ip);
-    }
-  }, Math.max(windowMs, 60_000));
+  const sweep = setInterval(
+    () => {
+      const now = Date.now();
+      for (const [ip, entry] of hits) {
+        if (entry.resetAt <= now) hits.delete(ip);
+      }
+    },
+    Math.max(windowMs, 60_000),
+  );
   sweep.unref(); // never keep the process alive just for cleanup
 
   return function rateLimit(req, res, next) {
@@ -76,7 +79,8 @@ export const globalLimiter = createRateLimiter({
 export const geocodeLimiter = createRateLimiter({
   windowMs: MINUTE,
   max: 60,
-  message: "Too many location searches. Please slow down and try again shortly.",
+  message:
+    "Too many location searches. Please slow down and try again shortly.",
 });
 
 // One request fans out to up to ~24 Mapbox Search calls.
@@ -99,6 +103,8 @@ export const directionsLimiter = createRateLimiter({
 export const tripsWriteLimiter = createRateLimiter({
   windowMs: 10 * MINUTE,
   max: 30,
-  message: "Too many changes to your saved trips. Please try again in a few minutes.",
-  skip: (req) => req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS",
+  message:
+    "Too many changes to your saved trips. Please try again in a few minutes.",
+  skip: (req) =>
+    req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS",
 });
